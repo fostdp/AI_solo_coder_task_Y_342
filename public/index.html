@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>古代药碾粉碎模拟</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏺 古代药碾粉碎模拟</h1>
+            <p class="subtitle">基于古代医药加工框架 · 工程化版</p>
+        </header>
+
+        <div class="main-content">
+            <div class="canvas-section">
+                <canvas id="grinderCanvas" width="900" height="500"></canvas>
+                <div class="status-bar">
+                    <div class="status-item">
+                        <span class="label">碾轮位置:</span>
+                        <span id="positionValue">0.00 m</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="label">碾轮转速:</span>
+                        <span id="rotationValue">0.00 rad/s</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="label">研磨时间:</span>
+                        <span id="timeValue">0.00 s</span>
+                    </div>
+                    <div class="status-item" id="slipIndicator" style="display: none;">
+                        <span class="label" style="color: #ff6b6b;">⚠️ 打滑:</span>
+                        <span id="slipValue" style="color: #ff6b6b;">0%</span>
+                    </div>
+                </div>
+                <div class="curve-section">
+                    <h4 style="color: #ffd700; margin-bottom: 8px; font-size: 0.9em;">📈 细度曲线</h4>
+                    <canvas id="finenessCurve" width="860" height="180"></canvas>
+                </div>
+            </div>
+
+            <div class="control-panel">
+                <div class="panel-section">
+                    <h3>🌿 药材选择</h3>
+                    <div class="control-group">
+                        <select id="herbSelector" class="herb-selector">
+                            <option value="">-- 选择药材 --</option>
+                        </select>
+                    </div>
+                    <div id="herbInfo">
+                        <p style="color: #8b7355; text-align: center; padding: 5px;">请选择药材</p>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>⚙️ 工艺参数</h3>
+                    <div class="control-group">
+                        <label for="wheelWeight">碾轮重量: <span id="weightValue">10</span> kg</label>
+                        <input type="range" id="wheelWeight" min="1" max="50" value="10" step="1">
+                    </div>
+                    <div class="control-group">
+                        <label for="pushPullSpeed">推拉速度: <span id="speedValue">1.0</span> m/s</label>
+                        <input type="range" id="pushPullSpeed" min="0.1" max="5" value="1" step="0.1">
+                        <div class="hint">临界速度: 2.5 m/s (超过会打滑)</div>
+                    </div>
+                    <div class="control-group">
+                        <label for="frictionCoeff">摩擦系数: <span id="frictionValue">0.60</span></label>
+                        <input type="range" id="frictionCoeff" min="0.1" max="1.0" value="0.6" step="0.05">
+                    </div>
+                    <div class="control-group">
+                        <label for="grooveDepthSlider">沟槽深度: <span id="grooveValue">10.00</span> mm</label>
+                        <input type="range" id="grooveDepthSlider" min="1" max="10" value="10" step="0.1">
+                        <div class="hint">拖动调节沟槽深度 · 磨损会自动降低</div>
+                        <button id="restoreGrooveBtn" class="btn btn-outline" style="width: 100%; margin-top: 5px;">🔧 修复沟槽</button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>🎮 控制</h3>
+                    <div class="button-group">
+                        <button id="startBtn" class="btn btn-primary">▶ 开始研磨</button>
+                        <button id="pauseBtn" class="btn btn-secondary">⏸ 暂停</button>
+                        <button id="resetBtn" class="btn btn-danger">↺ 重置</button>
+                    </div>
+                    <div class="button-group">
+                        <button id="saveParamsBtn" class="btn btn-outline">💾 保存参数</button>
+                        <button id="snapshotBtn" class="btn btn-outline">📸 药粉快照</button>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>📊 实时数据</h3>
+                    <div class="data-display">
+                        <div class="data-row">
+                            <span class="data-label">药粉细度:</span>
+                            <span class="data-value" id="finenessValue">100.00</span>
+                            <span class="data-unit">μm</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill fineness" id="finenessBar" style="width: 0%"></div>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">均匀度:</span>
+                            <span class="data-value" id="uniformityValue">0.00</span>
+                            <span class="data-unit">%</span>
+                        </div>
+                        <div class="progress-bar">
+                            <div class="progress-fill uniformity" id="uniformityBar" style="width: 0%"></div>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">研磨力:</span>
+                            <span class="data-value" id="forceValue">58.80</span>
+                            <span class="data-unit">N</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">做功:</span>
+                            <span class="data-value" id="workValue">0.00</span>
+                            <span class="data-unit">J</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">剪切因子:</span>
+                            <span class="data-value" id="shearValue">100.0</span>
+                            <span class="data-unit">%</span>
+                        </div>
+                        <div class="data-row">
+                            <span class="data-label">有效摩擦:</span>
+                            <span class="data-value" id="effectiveFrictionValue">0.600</span>
+                            <span class="data-unit"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>🔬 粒径分布</h3>
+                    <div class="size-distribution" id="sizeDistribution">
+                    </div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>⭐ 品质评估</h3>
+                    <div id="qualityMetrics"></div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>📜 传统医药建议</h3>
+                    <div id="traditionalAdvice"></div>
+                </div>
+
+                <div class="panel-section">
+                    <h3>📋 历史记录</h3>
+                    <div class="tabs">
+                        <button class="tab-btn active" data-tab="params">工艺参数</button>
+                        <button class="tab-btn" data-tab="snapshots">药粉快照</button>
+                    </div>
+                    <div class="tab-content active" id="paramsTab">
+                        <div class="params-list" id="paramsList"></div>
+                    </div>
+                    <div class="tab-content" id="snapshotsTab">
+                        <div class="snapshots-list" id="snapshotsList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="modal" class="modal hidden">
+            <div class="modal-content">
+                <span class="close-btn">&times;</span>
+                <h3 id="modalTitle">保存工艺参数</h3>
+                <div id="modalBody"></div>
+            </div>
+        </div>
+
+        <footer style="text-align: center; padding: 15px; color: #8b7355; font-size: 0.8em; margin-top: 20px;">
+            古代药碾粉碎模拟 v2.0 | 基于 AncientMedicineProcessingFramework | 工程化落地
+        </footer>
+    </div>
+
+    <script src="medicine-processing-framework.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
